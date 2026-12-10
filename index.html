@@ -725,7 +725,7 @@
     <li><a href="#goals" data-i18n="nav-goals">Goals</a></li>
     <li><a href="#contact" data-i18n="nav-contact">Contact</a></li>
   </ul>
-  <div class="copy">© 2026 Charlotte Vogel — <span data-i18n="footer-copy">Marketing Professional</span></div>
+  <div class="copy">© <span id="year">2026</span> Charlotte Vogel — <span data-i18n="footer-copy">Marketing Professional</span></div>
 </footer>
 
 <script>
@@ -963,6 +963,9 @@
     });
   }, { threshold: 0.3 });
   document.querySelectorAll('.skills-bars').forEach(el => skillObserver.observe(el));
+
+  // FOOTER: aktuelles Jahr (2026 bleibt als Fallback im HTML stehen)
+  document.getElementById('year').textContent = new Date().getFullYear();
 
   // NAV ACTIVE STATE
   const sections = document.querySelectorAll('section[id]');
