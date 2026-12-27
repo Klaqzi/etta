@@ -74,6 +74,10 @@
     .cursor, .cursor-ring { display: none !important; }
     body { cursor: auto; }
   }
+  /* hide the system hand/arrow on clickable elements; text fields keep the text cursor */
+  @media (hover: hover) and (pointer: fine) {
+    a, button, select, label { cursor: none !important; }
+  }
 
   /* NAV */
   nav {
