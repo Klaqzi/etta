@@ -59,7 +59,7 @@
     border-radius: 50%;
     position: fixed; top: 0; left: 0;
     pointer-events: none; z-index: 9999;
-    transition: transform 0.05s;
+    will-change: transform; /* no transform transition: it makes the dot lag behind the mouse */
   }
   .cursor-ring {
     width: 32px; height: 32px;
@@ -67,6 +67,7 @@
     border-radius: 50%;
     position: fixed; top: 0; left: 0;
     pointer-events: none; z-index: 9998;
+    will-change: transform;
     transition: width 0.3s, height 0.3s, opacity 0.3s;
   }
   @media (hover: none), (pointer: coarse) {
@@ -928,12 +929,26 @@
   // CURSOR
   const cursor = document.getElementById('cursor');
   const ring = document.getElementById('cursorRing');
-  let mx = 0, my = 0, rx = 0, ry = 0;
+  const RING_LAG = 60;   // ring trail in ms (higher = slower)
+  let mx = 0, my = 0, rx = null, ry = null, ringFrame = 0, ringTime = 0;
+
+  // The dot sits right on the mouse, the ring glides after it.
+  // Time-based, so it looks the same at 60 and 120 Hz.
+  function followRing(now) {
+    const k = 1 - Math.exp(-Math.max(0, now - ringTime) / RING_LAG);
+    ringTime = now;
+    rx += (mx - rx) * k; ry += (my - ry) * k;
+    const arrived = Math.hypot(mx - rx, my - ry) < 0.1;
+    if (arrived) { rx = mx; ry = my; }
+    ring.style.transform = `translate(${rx}px, ${ry}px) translate(-50%, -50%)`;
+    ringFrame = arrived ? 0 : requestAnimationFrame(followRing);
+  }
 
   document.addEventListener('mousemove', e => {
     mx = e.clientX; my = e.clientY;
     cursor.style.transform = `translate(${mx - 5}px, ${my - 5}px)`;
-    ring.style.transform = `translate(${mx - 16}px, ${my - 16}px)`;
+    if (rx === null) { rx = mx; ry = my; }   // don't fly in from the corner on first move
+    if (!ringFrame) { ringTime = performance.now(); ringFrame = requestAnimationFrame(followRing); }
   });
 
   document.querySelectorAll('a, button, input, textarea, select').forEach(el => {
@@ -964,7 +979,7 @@
   }, { threshold: 0.3 });
   document.querySelectorAll('.skills-bars').forEach(el => skillObserver.observe(el));
 
-  // FOOTER: aktuelles Jahr (2026 bleibt als Fallback im HTML stehen)
+  // FOOTER: current year (2026 stays in the HTML as a fallback)
   document.getElementById('year').textContent = new Date().getFullYear();
 
   // NAV ACTIVE STATE
@@ -984,14 +999,14 @@
   const submitLabel = submitBtn.querySelector('span');
   const formError = form.querySelector('.form-error');
 
-  // Text in der aktuell gewählten Sprache (Fallback: Englisch)
+  // Text in the currently selected language (fallback: English)
   const tr = key => translations[document.documentElement.lang]?.[key] ?? translations.en[key];
-  // Setzt Text + data-i18n, damit ein späterer Sprachwechsel den Text mit übersetzt
+  // Sets text + data-i18n so a later language switch translates it too
   const setText = (el, key) => { el.dataset.i18n = key; el.innerHTML = tr(key); };
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (submitBtn.disabled) return;   // kein doppeltes Absenden
+    if (submitBtn.disabled) return;   // prevent double submission
 
     submitBtn.disabled = true;
     setText(submitLabel, 'form-sending');
@@ -1016,7 +1031,7 @@
   });
 </script>
 
-<!-- GOATCOUNTER (cookielose Besucherstatistik, Dashboard: https://cevogel.goatcounter.com) -->
+<!-- GOATCOUNTER (cookieless visitor analytics, dashboard: https://cevogel.goatcounter.com) -->
 <script data-goatcounter="https://cevogel.goatcounter.com/count"
         async src="https://gc.zgo.at/count.v5.js"
         crossorigin="anonymous"
