@@ -59,7 +59,8 @@
     border-radius: 50%;
     position: fixed; top: 0; left: 0;
     pointer-events: none; z-index: 9999;
-    will-change: transform; /* no transform transition: it makes the dot lag behind the mouse */
+    will-change: transform;
+    transition: opacity 0.2s; /* no transform transition: it makes the dot lag behind the mouse */
   }
   .cursor-ring {
     width: 32px; height: 32px;
@@ -68,8 +69,9 @@
     position: fixed; top: 0; left: 0;
     pointer-events: none; z-index: 9998;
     will-change: transform;
-    transition: width 0.3s, height 0.3s, opacity 0.3s;
+    transition: width 0.3s, height 0.3s, opacity 0.2s;
   }
+  .cursor.is-hidden, .cursor-ring.is-hidden { opacity: 0 !important; } /* mouse is not on the page */
   @media (hover: none), (pointer: coarse) {
     .cursor, .cursor-ring { display: none !important; }
     body { cursor: auto; }
@@ -485,8 +487,8 @@
 </head>
 <body>
 
-<div class="cursor" id="cursor"></div>
-<div class="cursor-ring" id="cursorRing"></div>
+<div class="cursor is-hidden" id="cursor"></div>
+<div class="cursor-ring is-hidden" id="cursorRing"></div>
 
 <!-- NAV -->
 <nav>
@@ -966,7 +968,7 @@
   const cursor = document.getElementById('cursor');
   const ring = document.getElementById('cursorRing');
   const RING_LAG = 60;   // ring trail in ms (higher = slower)
-  let mx = 0, my = 0, rx = null, ry = null, ringFrame = 0, ringTime = 0;
+  let mx = 0, my = 0, rx = 0, ry = 0, ringFrame = 0, ringTime = 0, cursorShown = false;
 
   // The dot sits right on the mouse, the ring glides after it.
   // Time-based, so it looks the same at 60 and 120 Hz.
@@ -980,12 +982,21 @@
     ringFrame = arrived ? 0 : requestAnimationFrame(followRing);
   }
 
+  function showCursor(show) {
+    cursorShown = show;
+    cursor.classList.toggle('is-hidden', !show);
+    ring.classList.toggle('is-hidden', !show);
+  }
+
   document.addEventListener('mousemove', e => {
     mx = e.clientX; my = e.clientY;
     cursor.style.transform = `translate(${mx - 5}px, ${my - 5}px)`;
-    if (rx === null) { rx = mx; ry = my; }   // don't fly in from the corner on first move
+    if (!cursorShown) { rx = mx; ry = my; showCursor(true); }   // appear at the mouse, don't fly in from the old spot
     if (!ringFrame) { ringTime = performance.now(); ringFrame = requestAnimationFrame(followRing); }
   });
+  // Hide when the mouse leaves the page (e.g. towards the tabs) or the window loses focus
+  document.documentElement.addEventListener('mouseleave', () => showCursor(false));
+  window.addEventListener('blur', () => showCursor(false));
 
   document.querySelectorAll('a, button, input, textarea, select').forEach(el => {
     el.addEventListener('mouseenter', () => { ring.style.width = '48px'; ring.style.height = '48px'; ring.style.opacity = '0.8'; });
